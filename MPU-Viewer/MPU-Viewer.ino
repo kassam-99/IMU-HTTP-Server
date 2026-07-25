@@ -146,13 +146,31 @@ bool checkCalibrationNeeded() {
     delay(2);
   }
 
-  float varianceX = (accelXSumSq / checkSamples) - pow(accelXSum / checkSamples, 2);
-  float varianceY = (accelYSumSq / checkSamples) - pow(accelYSum / checkSamples, 2);
-  float varianceZ = (accelZSumSq / checkSamples) - pow(accelZSum / checkSamples, 2);
+  float meanX = accelXSum / checkSamples;
+  float meanY = accelYSum / checkSamples;
+  float meanZ = accelZSum / checkSamples;
+
+  float varianceX = (accelXSumSq / checkSamples) - pow(meanX, 2);
+  float varianceY = (accelYSumSq / checkSamples) - pow(meanY, 2);
+  float varianceZ = (accelZSumSq / checkSamples) - pow(meanZ, 2);
 
   // If variance is low, sensor is likely stationary
   const float varianceThreshold = 0.01;
-  return (varianceX < varianceThreshold && varianceY < varianceThreshold && varianceZ < varianceThreshold);
+  bool stationary = (varianceX < varianceThreshold &&
+                     varianceY < varianceThreshold &&
+                     varianceZ < varianceThreshold);
+
+  // calibrateIMU() assumes the board is flat and Z-up (it subtracts +9.8 from
+  // accelZ only). Auto-recalibrating at any other orientation would store a
+  // wrong gravity reference and bias every later reading, so only allow it
+  // when the measured gravity vector actually matches that assumption.
+  const float GRAVITY = 9.8;
+  const float orientTol = 0.5; // m/s^2
+  bool flatZUp = (fabs(meanX) < orientTol &&
+                  fabs(meanY) < orientTol &&
+                  fabs(meanZ - GRAVITY) < orientTol);
+
+  return (stationary && flatZUp);
 }
 
 // Handle commands sent by the server ("imu:on" / "imu:off")

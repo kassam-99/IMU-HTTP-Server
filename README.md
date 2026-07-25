@@ -119,9 +119,9 @@ Notes:
 - The device must be plugged in when the container starts; to try the
   dashboard without hardware, comment out the `devices:` block (the server
   starts fine and shows serial errors in the stream).
-- The image serves via gunicorn (single worker + threads — the app holds the
-  serial port exclusively and keeps readings in memory) and has a built-in
-  `HEALTHCHECK` on `/`.
+- The image serves via gunicorn (single worker + threads — one background
+  thread holds the serial port exclusively and keeps readings in memory) and
+  has a built-in `HEALTHCHECK` on `/health`.
 
 ## Running without Docker
 
@@ -146,16 +146,17 @@ python3 Sensor_imu_server.py --help                   # all options
 Defaults can also be set through environment variables: `IMU_SERIAL_PORT`,
 `IMU_BAUD_RATE`, `IMU_HTTP_HOST`, `IMU_HTTP_PORT`, `IMU_REPORTS_DIR`.
 
-Open **http://127.0.0.1:5000/** — the serial port is opened when the dashboard
-connects to the stream. The page loads three.js and fonts from CDNs, so the
-browser needs internet access.
+Open **http://127.0.0.1:5000/** — a background thread opens the serial port at
+startup and fans readings out to every connected dashboard. The page loads
+three.js and fonts from CDNs, so the browser needs internet access.
 
 ## API endpoints
 
 | Method | Route | Body | Description |
 |--------|-------|------|-------------|
 | GET | `/` | – | Dashboard page (also lists serial ports currently present) |
-| GET | `/stream` | – | Server-Sent Events stream of raw serial lines |
+| GET | `/health` | – | Liveness probe (JSON `{"status":"ok"}`, used by the Docker healthcheck) |
+| GET | `/stream` | – | Server-Sent Events stream of raw serial lines (up to 4 concurrent clients) |
 | POST | `/send_command` | JSON `{"command": "imu:on"}` | Writes the command + `\n` to the board (max 64 chars) |
 | POST | `/save_report` | form `format=json\|csv\|txt` | Saves accumulated readings to a report file |
 
@@ -192,9 +193,10 @@ Wiring diagrams for this project are in docs/. Real build photos go in docs/phot
   Windows as `COM3` etc.
 - **Garbage characters / "Invalid data block"** — baud mismatch. The sketch
   uses 115200; keep `-b`/`IMU_BAUD_RATE` identical.
-- **Port busy** — the stream holds the port exclusively; close other serial
-  monitors (Arduino IDE) and extra dashboard tabs. One streaming client at a
-  time.
+- **Port busy** — the background reader holds the port exclusively; close
+  other serial monitors (Arduino IDE) before starting the server. Multiple
+  dashboards can view the stream, but only up to `MAX_STREAM_CLIENTS` (4) at
+  once — further tabs get HTTP 503 rather than hanging the worker thread pool.
 - **Board restarts when the dashboard connects** — normal: most Arduinos
   auto-reset when the serial port is opened. The first block arrives after
   the sketch finishes setup (longer on first boot while it calibrates).

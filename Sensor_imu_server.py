@@ -2,7 +2,8 @@
 
 Data flow:
     MPU-Viewer.ino (MPU6050 over I2C)
-        --USB serial--> get_serial_data()  (line reader + block parser)
+        --USB serial--> serial_reader_loop()  (one background reader thread:
+                        line reader + block parser + fan-out to subscribers)
         --Server-Sent Events (/stream)--> templates/Sensor_imu_server.html
     Accumulated readings can be exported with /save_report (Report_Generator),
     and simple text commands ("imu:on" / "imu:off") can be sent back to the
@@ -14,6 +15,7 @@ flags override them (run with --help).
 
 import argparse
 import os
+import queue
 import threading
 import time
 
@@ -35,12 +37,35 @@ REPORTS_DIR = os.environ.get('IMU_REPORTS_DIR', '.')
 MAX_RECORDS = 10000       # cap on accumulated readings (bounds memory use)
 MAX_BUFFER_LINES = 100    # cap on unparsed line buffer (wrong-baud noise, etc.)
 MAX_COMMAND_LEN = 64      # longest command /send_command will forward
+MAX_STREAM_CLIENTS = 4    # cap concurrent SSE clients so the gunicorn thread
+                          # pool always keeps capacity for /, /health, etc.
+STREAM_QUEUE_SIZE = 200   # per-client backlog before a slow client drops lines
 # ----------------------------------------------------------------------------
 
 data_all = []                   # Accumulated parsed readings
 data_lock = threading.Lock()    # Guards data_all
 serial_lock = threading.Lock()  # Guards active_ser
-active_ser = None               # Serial handle owned by the active /stream reader
+active_ser = None               # Serial handle owned by the background reader
+
+# One background thread owns the serial port and fans lines out to every
+# connected /stream client via its own queue, so no request thread is ever
+# tied to the (never-ending) serial read loop.
+subscribers = set()                  # set of queue.Queue, one per /stream client
+subscribers_lock = threading.Lock()  # Guards subscribers
+_reader_started = False              # Ensures the reader thread starts once
+_reader_lock = threading.Lock()      # Guards _reader_started
+
+
+def _broadcast(line):
+    """Push a line to every connected /stream client, dropping it for any
+    client whose backlog is full rather than blocking the reader thread."""
+    with subscribers_lock:
+        targets = list(subscribers)
+    for q in targets:
+        try:
+            q.put_nowait(line)
+        except queue.Full:
+            pass  # slow client; drop this line for it
 
 def parse_sensor_data(lines):
     """
@@ -117,69 +142,72 @@ def parse_sensor_data(lines):
             i += 1  # Skip malformed data
     return parsed_data
 
-def get_serial_data():
+def serial_reader_loop():
     """
-    Yield raw serial lines forever, reconnecting automatically on serial
-    errors. Complete reading blocks (terminated by "---") are parsed and
-    appended to data_all. The port is opened exclusively and is closed when
-    the streaming client disconnects or the server shuts down.
+    Read raw serial lines forever in a single background thread, reconnecting
+    automatically on serial errors. Complete reading blocks (terminated by
+    "---") are parsed and appended to data_all; every line is broadcast to the
+    connected /stream clients. This is decoupled from the request threads so a
+    dashboard tab never pins a gunicorn worker thread inside the read loop.
     """
     global data_all, active_ser
     ser = None
     buffer_lines = []
 
-    try:
-        while True:
-            try:
-                if ser is None or not ser.is_open:
-                    ser = serial.Serial(SERIAL_PORT, BAUD_RATE, timeout=1, exclusive=True)
-                    with serial_lock:
-                        active_ser = ser
-                    print(f"Connected to {SERIAL_PORT} at {BAUD_RATE} baud")
-                    time.sleep(2)  # Allow time for connection to stabilize
-                    ser.reset_input_buffer()
-
-                if ser.in_waiting > 0:
-                    line = ser.readline().decode('utf-8', errors='ignore').strip()
-                    if line:
-                        buffer_lines.append(line)
-
-                        if line == "---":  # End of block
-                            parsed = parse_sensor_data(buffer_lines)
-                            if parsed:
-                                with data_lock:
-                                    data_all.extend(parsed)
-                                    del data_all[:-MAX_RECORDS]  # keep newest MAX_RECORDS
-                            buffer_lines = []  # Reset buffer after processing
-                        elif len(buffer_lines) > MAX_BUFFER_LINES:
-                            buffer_lines = buffer_lines[-10:]  # Drop stale unparsable lines
-
-                        yield line + '\n'
-
-                time.sleep(0.05)  # Small delay to prevent CPU overuse
-
-            except serial.SerialException as e:
-                yield f"Error: Serial port issue - {e}\n"
+    while True:
+        try:
+            if ser is None or not ser.is_open:
+                ser = serial.Serial(SERIAL_PORT, BAUD_RATE, timeout=1, exclusive=True)
                 with serial_lock:
-                    if active_ser is ser:
-                        active_ser = None
-                if ser and ser.is_open:
-                    ser.close()
-                ser = None
-                time.sleep(2)  # Wait before attempting to reconnect
+                    active_ser = ser
+                print(f"Connected to {SERIAL_PORT} at {BAUD_RATE} baud")
+                time.sleep(2)  # Allow time for connection to stabilize
+                ser.reset_input_buffer()
 
-            except Exception as e:
-                yield f"Error: Unexpected issue - {e}\n"
-                time.sleep(2)
-    finally:
-        # Runs on client disconnect (GeneratorExit) and on server shutdown,
-        # so the serial port is always released.
-        with serial_lock:
-            if active_ser is ser:
-                active_ser = None
-        if ser is not None and ser.is_open:
-            ser.close()
-            print(f"Closed {SERIAL_PORT}")
+            if ser.in_waiting > 0:
+                line = ser.readline().decode('utf-8', errors='ignore').strip()
+                if line:
+                    buffer_lines.append(line)
+
+                    if line == "---":  # End of block
+                        parsed = parse_sensor_data(buffer_lines)
+                        if parsed:
+                            with data_lock:
+                                data_all.extend(parsed)
+                                del data_all[:-MAX_RECORDS]  # keep newest MAX_RECORDS
+                        buffer_lines = []  # Reset buffer after processing
+                    elif len(buffer_lines) > MAX_BUFFER_LINES:
+                        buffer_lines = buffer_lines[-10:]  # Drop stale unparsable lines
+
+                    _broadcast(line)
+
+            time.sleep(0.05)  # Small delay to prevent CPU overuse
+
+        except serial.SerialException as e:
+            _broadcast(f"Error: Serial port issue - {e}")
+            with serial_lock:
+                if active_ser is ser:
+                    active_ser = None
+            if ser and ser.is_open:
+                ser.close()
+            ser = None
+            time.sleep(2)  # Wait before attempting to reconnect
+
+        except Exception as e:
+            _broadcast(f"Error: Unexpected issue - {e}")
+            time.sleep(2)
+
+
+def start_serial_reader():
+    """Start the single background serial reader thread (idempotent)."""
+    global _reader_started
+    with _reader_lock:
+        if _reader_started:
+            return
+        thread = threading.Thread(
+            target=serial_reader_loop, name="serial-reader", daemon=True)
+        thread.start()
+        _reader_started = True
 
 @app.route('/')
 def index():
@@ -188,12 +216,46 @@ def index():
     port_list = [f"{port.device}: {port.description}" for port in ports]
     return render_template('Sensor_imu_server.html', ports=port_list)  # Updated to match the HTML filename
 
+@app.route('/health')
+def health():
+    """Lightweight liveness probe (does not touch the serial port)."""
+    return jsonify({"status": "ok"})
+
+
 @app.route('/stream')
 def stream():
-    """Server-Sent Events endpoint that relays raw serial lines to the browser."""
+    """Server-Sent Events endpoint that relays raw serial lines to the browser.
+
+    Each client just drains its own queue that the background reader fills;
+    the reader owns the serial port, so extra tabs never spin on the port.
+    Concurrent clients are capped so the worker thread pool keeps capacity for
+    the other routes and the container healthcheck.
+    """
+    with subscribers_lock:
+        if len(subscribers) >= MAX_STREAM_CLIENTS:
+            client_queue = None
+        else:
+            client_queue = queue.Queue(maxsize=STREAM_QUEUE_SIZE)
+            subscribers.add(client_queue)
+
+    if client_queue is None:
+        return Response(
+            "Too many active stream clients; close another dashboard tab.\n",
+            status=503, mimetype='text/plain')
+
     def generate():
-        for line in get_serial_data():
-            yield f"data: {line}\n\n"
+        try:
+            while True:
+                try:
+                    line = client_queue.get(timeout=15)
+                except queue.Empty:
+                    yield ": keep-alive\n\n"  # comment frame keeps the SSE open
+                    continue
+                yield f"data: {line}\n\n"
+        finally:
+            with subscribers_lock:
+                subscribers.discard(client_queue)
+
     return Response(generate(), mimetype='text/event-stream')
 
 @app.route('/send_command', methods=['POST'])
@@ -208,10 +270,15 @@ def send_command():
     try:
         with serial_lock:
             if active_ser is not None and active_ser.is_open:
-                # Reuse the connection held by the /stream reader.
+                # Reuse the connection held by the background reader.
                 active_ser.write((cmd + '\n').encode('utf-8'))
             else:
                 with serial.Serial(SERIAL_PORT, BAUD_RATE, timeout=1) as ser:
+                    # Opening the port toggles DTR and auto-resets most
+                    # Arduinos; wait for the board to reboot and clear the
+                    # boot chatter, otherwise the write is silently discarded.
+                    time.sleep(2)
+                    ser.reset_input_buffer()
                     ser.write((cmd + '\n').encode('utf-8'))
         return jsonify({"status": "success", "message": f"Command {cmd} sent."})
     except serial.SerialException as e:
@@ -266,11 +333,18 @@ def parse_args():
                         help="enable Flask debug mode (development only)")
     return parser.parse_args()
 
+# Under gunicorn (or any WSGI server) this module is imported rather than run
+# as __main__, so start the single serial reader here using the env-provided
+# config. When run directly, __main__ starts it after applying CLI overrides.
+if __name__ != '__main__':
+    start_serial_reader()
+
 if __name__ == '__main__':
     args = parse_args()
     SERIAL_PORT = args.serial_port
     BAUD_RATE = args.baud
     REPORTS_DIR = args.reports_dir
+    start_serial_reader()
     print(f"Serial: {SERIAL_PORT} @ {BAUD_RATE} baud | Dashboard: http://{args.host}:{args.http_port}/")
     try:
         app.run(debug=args.debug, host=args.host, port=args.http_port, threaded=True)

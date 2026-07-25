@@ -28,9 +28,10 @@ USER app
 EXPOSE 5000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s \
-    CMD python -c 'import os, urllib.request; urllib.request.urlopen("http://127.0.0.1:%s/" % os.environ.get("IMU_HTTP_PORT", "5000"))' || exit 1
+    CMD python -c 'import os, urllib.request; urllib.request.urlopen("http://127.0.0.1:%s/health" % os.environ.get("IMU_HTTP_PORT", "5000"))' || exit 1
 
-# Single worker: the app keeps state in memory and holds the serial port
-# exclusively. Threads serve the SSE stream plus the other routes.
+# Single worker: the app keeps state in memory and one background thread holds
+# the serial port exclusively. Threads serve the SSE stream (capped via
+# MAX_STREAM_CLIENTS) plus the other routes, leaving capacity for /health.
 # --timeout 0 because /stream is a legitimately never-ending request.
 CMD ["sh", "-c", "exec gunicorn --workers 1 --threads 8 --timeout 0 --bind ${IMU_HTTP_HOST}:${IMU_HTTP_PORT} Sensor_imu_server:app"]
