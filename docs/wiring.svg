@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="450" viewBox="0 0 940 450">
+  <rect width="940" height="450" fill="#ffffff"/>
+
+  <!-- Title -->
+  <text x="24" y="38" font-family="Helvetica, Arial, sans-serif" font-size="20" font-weight="bold" fill="#111827">MPU6050 to Arduino and host PC</text>
+  <text x="24" y="60" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#57606a">Applies to MPU-Viewer/MPU-Viewer.ino — streamed to Sensor_imu_server.py at 115200 baud</text>
+
+  <!-- MPU6050 component -->
+  <rect x="40" y="100" width="175" height="210" rx="10" fill="#f6f8fa" stroke="#24292f" stroke-width="2"/>
+  <text x="54" y="128" font-family="Helvetica, Arial, sans-serif" font-size="17" font-weight="bold" fill="#111827">MPU6050</text>
+  <text x="54" y="145" font-family="Helvetica, Arial, sans-serif" font-size="11" fill="#57606a">GY-521 breakout</text>
+  <circle cx="215" cy="165" r="4" fill="#24292f"/>
+  <circle cx="215" cy="195" r="4" fill="#24292f"/>
+  <circle cx="215" cy="225" r="4" fill="#24292f"/>
+  <circle cx="215" cy="255" r="4" fill="#24292f"/>
+  <circle cx="215" cy="285" r="4" fill="#24292f"/>
+  <text x="203" y="169" text-anchor="end" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#24292f">VCC</text>
+  <text x="203" y="199" text-anchor="end" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#24292f">GND</text>
+  <text x="203" y="229" text-anchor="end" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#24292f">SCL</text>
+  <text x="203" y="259" text-anchor="end" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#24292f">SDA</text>
+  <text x="203" y="289" text-anchor="end" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#24292f">AD0</text>
+
+  <!-- Arduino Uno component -->
+  <rect x="380" y="100" width="220" height="210" rx="10" fill="#f6f8fa" stroke="#24292f" stroke-width="2"/>
+  <text x="394" y="128" font-family="Helvetica, Arial, sans-serif" font-size="17" font-weight="bold" fill="#111827">Arduino Uno</text>
+  <text x="394" y="145" font-family="Helvetica, Arial, sans-serif" font-size="11" fill="#57606a">or any Wire-default board</text>
+  <circle cx="380" cy="165" r="4" fill="#24292f"/>
+  <circle cx="380" cy="195" r="4" fill="#24292f"/>
+  <circle cx="380" cy="225" r="4" fill="#24292f"/>
+  <circle cx="380" cy="255" r="4" fill="#24292f"/>
+  <circle cx="380" cy="285" r="4" fill="#24292f"/>
+  <text x="392" y="169" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#24292f">3.3V</text>
+  <text x="392" y="199" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#24292f">GND</text>
+  <text x="392" y="229" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#24292f">A5 (SCL)</text>
+  <text x="392" y="259" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#24292f">A4 (SDA)</text>
+  <text x="392" y="289" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#24292f">GND</text>
+  <circle cx="600" cy="225" r="4" fill="#24292f"/>
+  <text x="588" y="229" text-anchor="end" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#24292f">USB</text>
+
+  <!-- Host PC component -->
+  <rect x="720" y="150" width="195" height="150" rx="10" fill="#f6f8fa" stroke="#24292f" stroke-width="2"/>
+  <text x="734" y="178" font-family="Helvetica, Arial, sans-serif" font-size="17" font-weight="bold" fill="#111827">Host PC</text>
+  <text x="734" y="195" font-family="Helvetica, Arial, sans-serif" font-size="11" fill="#57606a">Sensor_imu_server.py</text>
+  <text x="734" y="210" font-family="Helvetica, Arial, sans-serif" font-size="11" fill="#57606a">&#8594; browser dashboard</text>
+  <circle cx="720" cy="245" r="4" fill="#24292f"/>
+  <text x="732" y="249" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#24292f">USB</text>
+
+  <!-- Wires: MPU6050 -> Uno -->
+  <path d="M215 165 H380" fill="none" stroke="#ea580c" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M215 195 H380" fill="none" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M215 225 H380" fill="none" stroke="#ca8a04" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M215 255 H380" fill="none" stroke="#2563eb" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M215 285 H380" fill="none" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+  <text x="297" y="169" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#ea580c" paint-order="stroke" stroke="#ffffff" stroke-width="6">3V3</text>
+  <text x="297" y="199" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="6">GND</text>
+  <text x="297" y="229" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#ca8a04" paint-order="stroke" stroke="#ffffff" stroke-width="6">SCL</text>
+  <text x="297" y="259" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#2563eb" paint-order="stroke" stroke="#ffffff" stroke-width="6">SDA</text>
+  <text x="297" y="289" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="6">GND</text>
+
+  <!-- USB serial link: Uno -> Host PC -->
+  <path d="M600 225 H660 V245 H720" fill="none" stroke="#57606a" stroke-width="3" stroke-dasharray="8 6" stroke-linejoin="round"/>
+  <text x="660" y="212" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#57606a" paint-order="stroke" stroke="#ffffff" stroke-width="6">USB serial 115200</text>
+
+  <!-- Callout -->
+  <rect x="40" y="335" width="450" height="56" rx="6" fill="#fff8c5" stroke="#d4a72c"/>
+  <text x="52" y="357" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#57606a">AD0 tied to GND selects I2C address 0x68 (Adafruit library default).</text>
+  <text x="52" y="376" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#57606a">GY-521 VCC may instead go to 5 V — the breakout has an onboard regulator.</text>
+
+  <!-- Legend -->
+  <rect x="40" y="416" width="12" height="12" fill="#ea580c"/>
+  <text x="58" y="427" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#57606a">3V3</text>
+  <rect x="110" y="416" width="12" height="12" fill="#111827"/>
+  <text x="128" y="427" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#57606a">GND</text>
+  <rect x="185" y="416" width="12" height="12" fill="#ca8a04"/>
+  <text x="203" y="427" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#57606a">SCL</text>
+  <rect x="258" y="416" width="12" height="12" fill="#2563eb"/>
+  <text x="276" y="427" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#57606a">SDA</text>
+  <rect x="331" y="416" width="12" height="12" fill="#57606a"/>
+  <text x="349" y="427" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#57606a">USB serial 115200</text>
+</svg>

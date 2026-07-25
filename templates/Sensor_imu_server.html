@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Humanoid Robot Data</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Roboto+Mono:wght@400;500&display=swap');
+
+        body {
+            font-family: 'Roboto Mono', monospace;
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #e0e0e0;
+            overflow-x: hidden;
+        }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            color: #00ddeb;
+            text-align: center;
+            margin: 40px 0;
+            font-size: 2.8em;
+            text-transform: uppercase;
+            text-shadow: 0 0 15px rgba(0, 221, 235, 0.7);
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        h2 {
+            font-family: 'Orbitron', sans-serif;
+            color: #ff007a;
+            font-size: 1.8em;
+            margin: 30px 0 15px;
+            text-shadow: 0 0 10px rgba(255, 0, 122, 0.5);
+        }
+
+        @keyframes glow {
+            from { text-shadow: 0 0 10px rgba(0, 221, 235, 0.5), 0 0 20px rgba(0, 221, 235, 0.3); }
+            to { text-shadow: 0 0 20px rgba(0, 221, 235, 0.8), 0 0 30px rgba(0, 221, 235, 0.5); }
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 20px auto;
+            padding: 30px;
+            background: rgba(10, 25, 47, 0.85);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 221, 235, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        ul {
+            list-style-type: none;
+            padding: 0;
+            margin: 0;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+        }
+
+        li {
+            background: linear-gradient(45deg, #0f3460, #1b263b);
+            padding: 15px;
+            border-radius: 8px;
+            color: #00ddeb;
+            text-align: center;
+            transition: transform 0.3s, box-shadow 0.3s;
+            border: 1px solid #00ddeb33;
+        }
+
+        li:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 0 15px rgba(0, 221, 235, 0.5);
+        }
+
+        .data-box {
+            padding: 25px;
+            border-radius: 12px;
+            background: rgba(20, 40, 65, 0.9);
+            border: 1px solid rgba(0, 221, 235, 0.3);
+            margin-bottom: 30px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .data-line {
+            margin: 20px 0;
+            font-size: 1.2em;
+            display: flex;
+            align-items: center;
+        }
+
+        .label {
+            font-weight: 500;
+            color: #e0e0e0;
+            min-width: 180px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .value {
+            color: #00ddeb;
+            font-family: 'Roboto Mono', monospace;
+            background: rgba(0, 221, 235, 0.1);
+            padding: 5px 10px;
+            border-radius: 5px;
+            margin: 0 5px;
+        }
+
+        #error {
+            color: #ff4d6d;
+            font-weight: bold;
+            margin-top: 15px;
+            text-shadow: 0 0 5px rgba(255, 77, 109, 0.5);
+        }
+
+        #link-status {
+            font-weight: bold;
+        }
+
+        .status-live {
+            color: #00ff9d;
+            text-shadow: 0 0 5px rgba(0, 255, 157, 0.5);
+        }
+
+        .status-stale {
+            color: #ffb347;
+            text-shadow: 0 0 5px rgba(255, 179, 71, 0.5);
+        }
+
+        .status-down {
+            color: #ff4d6d;
+            text-shadow: 0 0 5px rgba(255, 77, 109, 0.5);
+        }
+
+        .log-section {
+            margin-top: 30px;
+        }
+
+        #mpu-log {
+            background: #0a192f;
+            color: #00ddeb;
+            padding: 20px;
+            border-radius: 10px;
+            max-height: 250px;
+            overflow-y: auto;
+            font-family: 'Roboto Mono', monospace;
+            font-size: 0.95em;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            border: 1px solid #00ddeb33;
+            box-shadow: inset 0 0 10px rgba(0, 221, 235, 0.2);
+        }
+
+        .button-group {
+            margin-top: 20px;
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.95em;
+            text-transform: uppercase;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: 0.5s;
+        }
+
+        button:hover::before {
+            left: 100%;
+        }
+
+        .save-btn {
+            background: linear-gradient(45deg, #00ddeb, #007acc);
+            color: #fff;
+            box-shadow: 0 0 15px rgba(0, 221, 235, 0.5);
+        }
+
+        .save-btn:hover {
+            box-shadow: 0 0 25px rgba(0, 221, 235, 0.8);
+        }
+
+        .clear-btn {
+            background: linear-gradient(45deg, #ff4d6d, #e63946);
+            color: #fff;
+            box-shadow: 0 0 15px rgba(255, 77, 109, 0.5);
+        }
+
+        .clear-btn:hover {
+            box-shadow: 0 0 25px rgba(255, 77, 109, 0.8);
+        }
+
+        .control-panel {
+            margin-top: 30px;
+            padding: 20px;
+            background: rgba(10, 25, 47, 0.7);
+            border-radius: 12px;
+            border: 1px solid rgba(0, 221, 235, 0.3);
+            text-align: center;
+        }
+
+        .visualization-section {
+            margin-top: 40px;
+            padding: 20px;
+            background: rgba(10, 25, 47, 0.7);
+            border-radius: 12px;
+            border: 1px solid rgba(0, 221, 235, 0.3);
+            text-align: center;
+        }
+
+        #imu3d {
+            width: 100%;
+            max-width: 600px;
+            height: 400px;
+            border: 1px solid #00ddeb33;
+            border-radius: 10px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.2);
+            box-shadow: 0 0 20px rgba(0, 221, 235, 0.3);
+        }
+
+        .pitch-roll {
+            font-family: 'Roboto Mono', monospace;
+            font-size: 1.2em;
+            color: #00ddeb;
+            margin-top: 15px;
+            text-shadow: 0 0 5px rgba(0, 221, 235, 0.5);
+        }
+
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #0a192f;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #00ddeb;
+            border-radius: 4px;
+            box-shadow: 0 0 10px rgba(0, 221, 235, 0.5);
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #007acc;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Humanoid Robot Data</h1>
+
+        <div class="data-section">
+            <h2>Available Ports</h2>
+            <ul>
+                {% for port in ports %}
+                    <li>{{ port }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <div class="data-section">
+            <h2>IMU Sensor Data</h2>
+            <div class="data-box">
+                <div class="data-line">
+                    <span class="label">Link Status:</span>
+                    <span class="value" id="link-status">Waiting for data...</span>
+                </div>
+            </div>
+            <div class="data-box">
+                <div class="data-line">
+                    <span class="label">Acceleration (m/s²):</span>
+                    <span class="value" id="acc_x">0.00</span>,
+                    <span class="value" id="acc_y">0.00</span>,
+                    <span class="value" id="acc_z">0.00</span>
+                </div>
+            </div>
+            <div class="data-box">
+                <div class="data-line">
+                    <span class="label">Rotation (rad/s):</span>
+                    <span class="value" id="rot_rad_x">0.00</span>,
+                    <span class="value" id="rot_rad_y">0.00</span>,
+                    <span class="value" id="rot_rad_z">0.00</span>
+                </div>
+            </div>
+            <div class="data-box">
+                <div class="data-line">
+                    <span class="label">Rotation (°/s):</span>
+                    <span class="value" id="rot_deg_x">0.00</span>,
+                    <span class="value" id="rot_deg_y">0.00</span>,
+                    <span class="value" id="rot_deg_z">0.00</span>
+                </div>
+            </div>
+            <div class="data-box">
+                <div class="data-line">
+                    <span class="label">Estimated Orientation (°):</span>
+                    <span class="value" id="roll">0.00</span>,
+                    <span class="value" id="pitch">0.00</span>
+                </div>
+            </div>
+            <div class="data-box">
+                <div class="data-line">
+                    <span class="label">Temperature (°C):</span>
+                    <span class="value" id="temp">0.00</span>
+                </div>
+            </div>
+            <div class="log-section">
+                <h2>MPU6050 Log:</h2>
+                <div id="mpu-log"></div>
+            </div>
+            <div class="button-group">
+                <button class="save-btn" onclick="saveReport('json')">Save as JSON</button>
+                <button class="save-btn" onclick="saveReport('csv')">Save as CSV</button>
+                <button class="save-btn" onclick="saveReport('txt')">Save as TXT</button>
+                <button class="clear-btn" onclick="clearLog()">Clear Log</button>
+            </div>
+            <div id="error"></div>
+        </div>
+
+        <div class="control-panel">
+            <h2>Control Panel</h2>
+            <div class="button-group">
+                <button class="save-btn" onclick="sendCommand('imu:on')">Enable IMU</button>
+                <button class="save-btn" onclick="sendCommand('imu:off')">Disable IMU</button>
+            </div>
+        </div>
+
+        <div class="visualization-section">
+            <h2>3D IMU Orientation Visualization</h2>
+            <div id="imu3d"></div>
+            <div class="pitch-roll" id="pitch-roll"></div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
+    <script>
+        const eventSource = new EventSource('/stream');
+        let blockLines = [];
+
+        // Only lines with these prefixes belong to a data block; boot and
+        // calibration messages are shown in the log but never parsed.
+        const DATA_PREFIXES = ['Acceleration X:', 'Rotation X:', 'Estimated Roll:', 'Estimated Pitch:', 'Temperature:'];
+        // Matches signed integers and decimals (the old regex dropped the sign on integers).
+        const NUM_RE = /[-+]?\d+(?:\.\d+)?/g;
+        const MAX_LOG_LINES = 300;  // Cap the on-screen log so it can't grow without bound
+        const STALE_AFTER_MS = 5000;
+        let lastDataTime = 0;
+
+        // Setup three.js scene for 3D IMU visualization
+        const container = document.getElementById('imu3d');
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+        camera.position.set(3, 3, 6);
+        camera.lookAt(0, 0, 0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        container.appendChild(renderer.domElement);
+
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+        scene.add(ambientLight);
+        const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        directionalLight.position.set(5, 10, 7);
+        scene.add(directionalLight);
+
+        const geometry = new THREE.BoxGeometry(2, 1, 0.5);
+        const material = new THREE.MeshStandardMaterial({ color: 0x00ddeb });
+        const cube = new THREE.Mesh(geometry, material);
+        scene.add(cube);
+
+        const arrowLength = 2;
+        const arrowHeadLength = 0.3;
+        const arrowHeadWidth = 0.2;
+
+        const dirX = new THREE.Vector3(1, 0, 0);
+        const origin = new THREE.Vector3(0, 0, 0);
+        const arrowX = new THREE.ArrowHelper(dirX, origin, arrowLength, 0xff007a, arrowHeadLength, arrowHeadWidth);
+        scene.add(arrowX);
+
+        const dirY = new THREE.Vector3(0, 1, 0);
+        const arrowY = new THREE.ArrowHelper(dirY, origin, arrowLength, 0x00ddeb, arrowHeadLength, arrowHeadWidth);
+        scene.add(arrowY);
+
+        const dirZ = new THREE.Vector3(0, 0, 1);
+        const arrowZ = new THREE.ArrowHelper(dirZ, origin, arrowLength, 0x007acc, arrowHeadLength, arrowHeadWidth);
+        scene.add(arrowZ);
+
+        const labelsContainer = document.createElement('div');
+        labelsContainer.style.position = 'relative';
+        labelsContainer.style.width = container.clientWidth + 'px';
+        labelsContainer.style.height = container.clientHeight + 'px';
+        labelsContainer.style.top = `-${container.clientHeight}px`;
+        labelsContainer.style.pointerEvents = 'none';
+        container.appendChild(labelsContainer);
+
+        function createLabel(text, color) {
+            const label = document.createElement('div');
+            label.textContent = text;
+            label.style.position = 'absolute';
+            label.style.color = color;
+            label.style.fontWeight = 'bold';
+            label.style.fontSize = '14px';
+            label.style.userSelect = 'none';
+            label.style.textShadow = '0 0 3px #000';
+            labelsContainer.appendChild(label);
+            return label;
+        }
+
+        const labelX = createLabel('X', '#ff007a');
+        const labelY = createLabel('Y', '#00ddeb');
+        const labelZ = createLabel('Z', '#007acc');
+
+        function toScreenPosition(pos, camera) {
+            const vector = pos.clone().project(camera);
+            vector.x = (vector.x + 1) / 2 * container.clientWidth;
+            vector.y = (-vector.y + 1) / 2 * container.clientHeight;
+            return { x: vector.x, y: vector.y };
+        }
+
+        const pitchRollDisplay = document.getElementById('pitch-roll');
+        let currentPitch = 0;
+        let currentRoll = 0;
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // Update cube rotation with current values
+            if (cube) {
+                cube.rotation.x = currentPitch; // Pitch (X-axis)
+                cube.rotation.z = currentRoll;  // Roll (Z-axis)
+            }
+
+            // Update arrow labels
+            let posX = toScreenPosition(new THREE.Vector3(arrowLength, 0, 0), camera);
+            labelX.style.left = `${posX.x}px`;
+            labelX.style.top = `${posX.y}px`;
+
+            let posY = toScreenPosition(new THREE.Vector3(0, arrowLength, 0), camera);
+            labelY.style.left = `${posY.x}px`;
+            labelY.style.top = `${posY.y}px`;
+
+            let posZ = toScreenPosition(new THREE.Vector3(0, 0, arrowLength), camera);
+            labelZ.style.left = `${posZ.x}px`;
+            labelZ.style.top = `${posZ.y}px`;
+
+            renderer.render(scene, camera);
+            pitchRollDisplay.innerHTML = `Pitch: ${(currentPitch * 180 / Math.PI).toFixed(2)}° | Roll: ${(currentRoll * 180 / Math.PI).toFixed(2)}°`;
+        }
+        animate();
+
+        // Stale-data indicator: mark the link status if no line has arrived recently.
+        const linkStatus = document.getElementById('link-status');
+        function setStatus(text, cls) {
+            linkStatus.textContent = text;
+            linkStatus.classList.remove('status-live', 'status-stale', 'status-down');
+            if (cls) linkStatus.classList.add(cls);
+        }
+        setInterval(function() {
+            if (lastDataTime === 0) return;
+            const age = Date.now() - lastDataTime;
+            if (age > STALE_AFTER_MS) {
+                setStatus(`Stale - last update ${Math.round(age / 1000)}s ago`, 'status-stale');
+            }
+        }, 1000);
+
+        eventSource.onopen = function() {
+            setStatus('Connected - waiting for data...', 'status-live');
+        };
+
+        eventSource.onmessage = function(event) {
+            const line = event.data.trim();
+            lastDataTime = Date.now();
+            if (!line.startsWith('Error:')) {
+                setStatus('Live', 'status-live');
+            }
+
+            // Append new line to log, keeping only the most recent lines
+            const log = document.getElementById('mpu-log');
+            log.textContent += `[${new Date().toLocaleTimeString()}] ${line}\n`;
+            const logLines = log.textContent.split('\n');
+            if (logLines.length > MAX_LOG_LINES) {
+                log.textContent = logLines.slice(-MAX_LOG_LINES).join('\n');
+            }
+            log.scrollTop = log.scrollHeight;
+
+            // Server-side serial errors are shown but must not pollute the data block
+            if (line.startsWith('Error:')) {
+                document.getElementById('error').textContent = line;
+                setStatus('Serial error - see message below', 'status-down');
+                return;
+            }
+
+            if (line === '---') {
+                if (blockLines.length === 6) {
+                    try {
+                        const acc = (blockLines[0].match(NUM_RE) || []).map(Number);
+                        const rot_rad = (blockLines[1].match(NUM_RE) || []).map(Number);
+                        const rot_deg = (blockLines[2].match(NUM_RE) || []).map(Number);
+                        const roll = parseFloat((blockLines[3].match(NUM_RE) || [])[0] || 0);
+                        const pitch = parseFloat((blockLines[4].match(NUM_RE) || [])[0] || 0);
+                        const temp = parseFloat((blockLines[5].match(NUM_RE) || [])[0] || 0);
+
+                        document.getElementById('acc_x').textContent = (acc[0] || 0).toFixed(2);
+                        document.getElementById('acc_y').textContent = (acc[1] || 0).toFixed(2);
+                        document.getElementById('acc_z').textContent = (acc[2] || 0).toFixed(2);
+                        document.getElementById('rot_rad_x').textContent = (rot_rad[0] || 0).toFixed(2);
+                        document.getElementById('rot_rad_y').textContent = (rot_rad[1] || 0).toFixed(2);
+                        document.getElementById('rot_rad_z').textContent = (rot_rad[2] || 0).toFixed(2);
+                        document.getElementById('rot_deg_x').textContent = (rot_deg[0] || 0).toFixed(2);
+                        document.getElementById('rot_deg_y').textContent = (rot_deg[1] || 0).toFixed(2);
+                        document.getElementById('rot_deg_z').textContent = (rot_deg[2] || 0).toFixed(2);
+                        document.getElementById('roll').textContent = roll.toFixed(2);
+                        document.getElementById('pitch').textContent = pitch.toFixed(2);
+                        document.getElementById('temp').textContent = temp.toFixed(2);
+
+                        // Convert degrees to radians for Three.js
+                        currentPitch = pitch * Math.PI / 180;
+                        currentRoll = roll * Math.PI / 180;
+                        document.getElementById('error').textContent = '';
+                    } catch (e) {
+                        document.getElementById('error').textContent = 'Error parsing: ' + e.message;
+                    }
+                } else if (blockLines.length > 0) {
+                    document.getElementById('error').textContent = 'Invalid data block received';
+                }
+                blockLines = [];
+            } else if (DATA_PREFIXES.some(function(p) { return line.startsWith(p); })) {
+                blockLines.push(line);
+                if (blockLines.length > 6) {
+                    blockLines.shift(); // Resync: keep the 6 most recent data lines
+                }
+            }
+            // All other lines (boot messages, calibration output) are log-only.
+        };
+
+        eventSource.onerror = function() {
+            document.getElementById('error').textContent = 'Error: Connection lost';
+            setStatus('Disconnected - retrying...', 'status-down');
+        };
+
+        function saveReport(format) {
+            fetch('/save_report', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: `format=${format}`
+            })
+            .then(response => response.json())
+            .then(data => alert(data.message))
+            .catch(error => {
+                document.getElementById('error').textContent = 'Error saving report: ' + error;
+            });
+        }
+
+        function clearLog() {
+            document.getElementById('mpu-log').textContent = '';
+            document.getElementById('error').textContent = '';
+        }
+
+        function sendCommand(command) {
+            fetch('/send_command', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ command: command })
+            })
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('error').textContent = data.message;
+            })
+            .catch(error => {
+                document.getElementById('error').textContent = `Error sending command: ${error}`;
+            });
+        }
+    </script>
+</body>
+</html>

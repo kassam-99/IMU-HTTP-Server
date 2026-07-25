@@ -1,0 +1,21 @@
+services:
+  imu-server:
+    build: .
+    container_name: imu-http-server
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-5000}:5000"
+    # The board must be plugged in when the container starts, or startup
+    # fails. Testing without hardware: comment out the devices block.
+    devices:
+      - "${IMU_SERIAL_PORT:-/dev/ttyACM0}:${IMU_SERIAL_PORT:-/dev/ttyACM0}"
+    environment:
+      IMU_SERIAL_PORT: ${IMU_SERIAL_PORT:-/dev/ttyACM0}
+      IMU_BAUD_RATE: ${IMU_BAUD_RATE:-115200}
+    volumes:
+      - ./reports:/reports
+    # The container user is in dialout (GID 20). If your serial device is
+    # group-owned by a different GID — check with: stat -c '%g' /dev/ttyACM0 —
+    # grant it here:
+    # group_add:
+    #   - "986"

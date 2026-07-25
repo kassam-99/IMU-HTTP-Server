@@ -1,0 +1,18 @@
+# Python
+venv/
+__pycache__/
+*.pyc
+
+# Docker report volume
+reports/
+
+# Generated sensor reports (default names and port_baud_timestamp names)
+Report*.csv
+Report*.txt
+Report*.json
+tty*_*.csv
+tty*_*.txt
+tty*_*.json
+COM*_*.csv
+COM*_*.txt
+COM*_*.json
