@@ -205,3 +205,8 @@ Wiring diagrams for this project are in docs/. Real build photos go in docs/phot
   adapt `loadCalibration()`/`saveCalibration()` accordingly.
 - **Stale link status** — shown when no serial line has arrived for 5 s;
   happens while the sketch calibrates (~2 s + sampling) or after `imu:off`.
+
+---
+
+Built by **Kassam Dakhlalah** - Robotics & AI Developer, Dubai UAE. 
+Portfolio: **[kassam-dakhlalah.com](https://kassam-dakhlalah.com)** | [CV](https://kassam-dakhlalah.com/assets/Kassam-Dakhlalah-CV.pdf)
