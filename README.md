@@ -65,12 +65,29 @@ pause/resume streaming.
 | SDA | Board I2C SDA (Uno/Nano: A4, Mega: 20, Leonardo: 2) |
 | SCL | Board I2C SCL (Uno/Nano: A5, Mega: 21, Leonardo: 3) |
 
-![MPU6050 to Arduino and host PC](docs/wiring.svg)
+**Wiring picture**
+
+![MPU6050 to Arduino and host PC](docs/wiring.png)
+
+**Schematic**
+
+![MPU6050 to Arduino and host PC, schematic](docs/schematic.svg)
 
 On first boot (or after clearing EEPROM) the sketch calibrates itself for
 about two seconds — keep the sensor flat and still, Z-axis up, until
 "Calibration complete!" appears. Offsets are stored in EEPROM and reused on
 later boots.
+
+### Parts
+
+<table>
+  <tr>
+    <td align="center" valign="top" width="50%"><img src="docs/components/gy521.jpg" width="250" alt="GY-521 board with the MPU6050"><br><b>GY-521 (MPU6050)</b><br>Motion sensor</td>
+    <td align="center" valign="top" width="50%"><img src="docs/components/arduino_uno.jpg" width="250" alt="Arduino Uno R3"><br><b>Arduino Uno</b><br>Reads the sensor and sends serial data to the PC</td>
+  </tr>
+</table>
+
+The photos show the type of part, not this exact build. Credits: [docs/CREDITS.md](docs/CREDITS.md).
 
 ### Arduino libraries
 
@@ -177,7 +194,7 @@ the JSON document, TXT reports carry it as a header.
 
 ## Photos
 
-Wiring diagrams for this project are in docs/. Real build photos go in docs/photos/.
+Wiring pictures, schematics and part photos are in `docs/`. Photos of the real build go in `docs/photos/`.
 
 <!-- Drop photos of your build into docs/photos/ and uncomment:
 ![Assembled build](docs/photos/build.jpg)
